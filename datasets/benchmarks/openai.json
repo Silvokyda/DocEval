@@ -1,0 +1,17 @@
+{
+  "dataset": "Public documents v1",
+  "experiments": [
+    {
+      "slug": "strategies-gpt-4o-mini",
+      "name": "Retrieval strategies with gpt-4o-mini",
+      "max_cost_usd": 0.25,
+      "configs": [
+        {"label": "keyword", "generation_model": "openai:gpt-4o-mini", "use_cache": false, "retrieval": {"strategy": "keyword"}},
+        {"label": "semantic", "generation_model": "openai:gpt-4o-mini", "use_cache": false, "retrieval": {"strategy": "semantic"}},
+        {"label": "hybrid", "generation_model": "openai:gpt-4o-mini", "use_cache": false, "retrieval": {"strategy": "hybrid"}},
+        {"label": "hybrid + rerank", "generation_model": "openai:gpt-4o-mini", "use_cache": false, "retrieval": {"strategy": "hybrid_rerank"}},
+        {"label": "hybrid + rerank, basic prompt", "generation_model": "openai:gpt-4o-mini", "use_cache": false, "prompt_version": "v1-basic", "retrieval": {"strategy": "hybrid_rerank"}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "dataset": "Public documents v1",
+  "experiments": [
+    {
+      "slug": "strategies-local",
+      "name": "Retrieval strategies, offline extractive baseline",
+      "configs": [
+        {"label": "keyword", "retrieval": {"strategy": "keyword"}},
+        {"label": "semantic", "retrieval": {"strategy": "semantic"}},
+        {"label": "hybrid", "retrieval": {"strategy": "hybrid"}},
+        {"label": "hybrid + rerank", "retrieval": {"strategy": "hybrid_rerank"}}
+      ]
+    },
+    {
+      "slug": "chunking-retrieval-only",
+      "name": "Chunk size and top K, retrieval only",
+      "configs": [
+        {"label": "900/150 top 5", "generation_model": "none", "retrieval": {"strategy": "hybrid"}},
+        {"label": "500/80 top 5", "generation_model": "none", "retrieval": {"strategy": "hybrid", "chunk_size": 500, "chunk_overlap": 80}},
+        {"label": "1500/200 top 5", "generation_model": "none", "retrieval": {"strategy": "hybrid", "chunk_size": 1500, "chunk_overlap": 200}},
+        {"label": "900/150 top 10", "generation_model": "none", "retrieval": {"strategy": "hybrid", "top_k": 10}}
+      ]
+    }
+  ]
+}

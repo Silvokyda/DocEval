@@ -1,0 +1,58 @@
+[project]
+name = "doceval"
+version = "0.1.0"
+description = "Document intelligence and RAG evaluation platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic>=1.13",
+  "fastapi>=0.115",
+  "fastembed>=0.5",
+  "httpx>=0.27",
+  "mcp>=2.4,<3",
+  "numpy>=1.26",
+  "pgvector>=0.3",
+  "psycopg[binary]>=3.2",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "pymupdf>=1.24",
+  "python-multipart>=0.0.12",
+  "sqlalchemy>=2.0.30",
+  "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+# Bundled PostgreSQL + pgvector for development without Docker.
+embedded = ["pgserver>=0.1.4"]
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.6", "mypy>=1.11"]
+
+[project.scripts]
+doceval = "doceval.cli:main"
+
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["doceval*"]
+
+[tool.pytest.ini_options]
+testpaths = ["../../tests/api"]
+markers = ["real_provider: calls a real model provider; needs DOCEVAL_REAL_PROVIDER_MODEL"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/*" = ["E501"]
+"doceval/experiments/report.py" = ["E501"]  # Markdown rows read better unwrapped.
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+check_untyped_defs = true
+ignore_missing_imports = true

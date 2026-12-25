@@ -1,0 +1,49 @@
+{
+  "documents": [
+    {
+      "filename": "fed-household-wellbeing-2023.pdf",
+      "title": "Economic Well-Being of U.S. Households in 2023",
+      "source_url": "https://www.federalreserve.gov/publications/files/2023-report-economic-well-being-us-households-202405.pdf",
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "rights": "US government work",
+      "retrieved": "2026-12-25",
+      "sha256": "bb2f214641ac2907027d8203db412178e1a710d1005695c3ba4522d04c49421a"
+    },
+    {
+      "filename": "nist-ai-rmf-1.0.pdf",
+      "title": "Artificial Intelligence Risk Management Framework (AI RMF 1.0)",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+      "publisher": "NIST",
+      "rights": "US government work",
+      "retrieved": "2026-12-25",
+      "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+    },
+    {
+      "filename": "nist-csf-2.0.pdf",
+      "title": "The NIST Cybersecurity Framework (CSF) 2.0",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+      "publisher": "NIST",
+      "rights": "US government work",
+      "retrieved": "2026-12-25",
+      "sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+      "filename": "nist-genai-profile.pdf",
+      "title": "AI RMF: Generative Artificial Intelligence Profile",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf",
+      "publisher": "NIST",
+      "rights": "US government work",
+      "retrieved": "2026-12-25",
+      "sha256": "6e73620ab6b64e90ef2c04bf0e0d6246185a2f4b1b13cab0df494496cff89b6a"
+    },
+    {
+      "filename": "synthetic-library-report.pdf",
+      "title": "Harbor Lane Library Annual Report 2023 (synthetic test document)",
+      "source_url": null,
+      "publisher": "DocEval, scripts/build_adversarial_pdf.py",
+      "rights": "Synthetic; fictional content",
+      "retrieved": "2026-12-25",
+      "sha256": "8a18331f75ba6c257827c9a14e9e084d6c900142d2070e491970e0e15b555f84"
+    }
+  ]
+}
