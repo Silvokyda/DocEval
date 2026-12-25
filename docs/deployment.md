@@ -1,7 +1,7 @@
 # Deployment
 
-Nothing is deployed yet. The Docker files were written on a machine without Docker, so they have not been
-built there; the `docker` job in CI builds them.
+Nothing is deployed yet. The `docker` job in CI builds the images, but they have not been started: they
+were written on a machine without Docker.
 
 ## What you need
 

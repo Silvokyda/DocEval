@@ -93,8 +93,7 @@ docker compose up --build
 docker compose exec api doceval seed
 ```
 
-The Docker files were written on a machine without Docker. CI is set up to build them, but they have not been
-built or run yet.
+CI builds the Docker images, but nobody has started them yet: they were written on a machine without Docker.
 
 ### Environment variables
 
