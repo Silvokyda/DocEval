@@ -188,7 +188,9 @@ prompt injection is reduced, not solved.
 
 - The dataset is small, was drafted by an AI assistant, and **has not been reviewed by a person yet**.
 - There is no OCR. Scanned pages are reported and skipped.
-- Tables are read as plain text, and keyword search assumes English.
+- Only simple numeric tables keep their column headings. Tables beside other text, with merged cells or with
+  section titles are read as plain text. A document keeps its old text until it is reprocessed.
+- Keyword search assumes English.
 - The API must run as a single process.
 
 ## More

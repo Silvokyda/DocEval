@@ -19,6 +19,7 @@ from ..db import session_scope
 from ..models import Chunk, Document, IndexConfig, Page, now
 from ..observability import log
 from ..providers.local_models import embed_texts
+from .extract import TABLE_ROW
 
 MIN_PAGE_CHARS = 20  # Fewer visible characters than this means the page has no usable text layer.
 
@@ -37,7 +38,8 @@ def chunk_page(text: str, size: int, overlap: int) -> list[tuple[int, int]]:
     """Split one page into (start, end) spans of at most `size` characters.
 
     Chunks never cross pages, so a chunk always identifies exactly one citable page. Breaks prefer
-    sentence ends, then whitespace, in the last 40% of the window.
+    sentence ends, then whitespace, in the last 40% of the window. Table rows are complete on their own:
+    a chunk ends between rows where it can, and the next one starts there without overlap.
     """
     if not 0 <= overlap < size:
         raise ValueError("chunk_overlap must be at least 0 and smaller than chunk_size")
@@ -45,7 +47,10 @@ def chunk_page(text: str, size: int, overlap: int) -> list[tuple[int, int]]:
     start, length = 0, len(text)
     while start < length:
         end = min(start + size, length)
-        if end < length:
+        row = text.rfind("\n" + TABLE_ROW, start + 1, end + len(TABLE_ROW)) if end < length else -1
+        if row > 0:
+            end = row
+        elif end < length:
             floor = start + int(size * 0.6)
             sentence_ends = [m.end() for m in re.finditer(r"[.!?]\s+|\n\s*\n", text[floor:end])]
             space = text.rfind(" ", floor, end)
@@ -62,6 +67,9 @@ def chunk_page(text: str, size: int, overlap: int) -> list[tuple[int, int]]:
             spans.append((span_start, span_end))
         if end >= length:
             break
+        if row > 0:
+            start = end + 1
+            continue
         next_start = max(end - overlap, start + 1)
         if overlap:  # Start the overlap on a word boundary.
             boundary = re.search(r"\s", text[next_start:end])
@@ -131,6 +139,7 @@ def _extract(document_id: uuid.UUID) -> dict[str, Any]:
                 "doceval.documents.extract",
                 str(storage_path(document_id)),
                 str(settings.max_pdf_pages),
+                str(settings.table_detection_seconds),
             ],
             capture_output=True,
             timeout=settings.extraction_timeout_seconds,
@@ -163,6 +172,8 @@ def process_document(document_id: uuid.UUID) -> None:
             _finish(document_id, "failed", extracted["error"])
             return
         pages = extracted["pages"]
+        if skipped := extracted.get("table_pages_skipped"):
+            log("table_detection_stopped", document_id=document_id, pages_left_as_plain_text=skipped)
         no_text = [i for i, p in enumerate(pages, 1) if len(re.sub(r"\s", "", p["text"])) < MIN_PAGE_CHARS]
         ocr_pages = [i for i in no_text if pages[i - 1]["has_visuals"]]
         with session_scope() as session:

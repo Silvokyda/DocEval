@@ -8,6 +8,20 @@ Every chunk belongs to one page, so every citation resolves to one page, and cha
 change the ground truth. The cost is that a sentence split over two pages is split in the index. The
 multi-page cases measure what that costs.
 
+## Simple tables become labelled rows, unclear ones stay plain
+
+Plain extraction separates the numbers in a table from their headings. Numeric tables are therefore rewritten
+as one line per row, `Table row: Account: Bank; Closing: 12.00`, and chunks end between rows where they can.
+A wrong heading would be worse than a missing one, so a table is only rewritten when its grid has no gaps,
+and only when the page still contains exactly the same characters. Everything else keeps its plain text. None
+of the benchmark PDFs has a table that passes, so their text is unchanged. Headings are copied as printed,
+including ones the PDF itself cuts short.
+
+The cost is time: finding tables takes roughly 1 to 2 seconds for each page with numbers. After
+`TABLE_DETECTION_SECONDS` (200) the remaining pages keep their plain text and the log says how many. Because
+headings are added to each row, "Quote found on page" for a row means that it matches the extracted text; the
+page shows the heading once.
+
 ## PostgreSQL does keyword search, vector search and storage
 
 One database holds documents, text search, pgvector embeddings, experiments and job state. There is nothing

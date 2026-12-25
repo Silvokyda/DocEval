@@ -9,11 +9,13 @@ import json
 import re
 import secrets
 import unicodedata
+from itertools import groupby
 from typing import Any
 
 from pydantic import BaseModel
 
 from ..db import session_scope
+from ..documents.extract import TABLE_ROW
 from ..models import GenerationCache
 from ..providers.llm import complete
 from ..providers.local_models import rerank
@@ -203,16 +205,23 @@ def _finalize(
 EXTRACTIVE_THRESHOLD = 0.5
 
 
+def _passages(text: str) -> list[str]:
+    """Sentences of at most 600 characters, and whole table rows."""
+    passages: list[str] = []
+    for is_row, lines in groupby(text.splitlines(), key=lambda line: line.startswith(TABLE_ROW)):
+        if is_row:
+            passages += lines
+        else:
+            passages += [s[:600] for s in re.split(r"(?<=[.!?])\s+", " ".join(" ".join(lines).split()))]
+    return [p for p in passages if len(p) >= 25]
+
+
 def _extractive(question: str, hits: list[Hit], base: dict[str, Any]) -> Answer:
-    """Offline baseline without an LLM: return the best sentence according to the cross-encoder."""
+    """Offline baseline without an LLM: return the best sentence or table row by cross-encoder score."""
     import time
 
     started = time.perf_counter()
-    sentences: list[tuple[str, int]] = []
-    for hit in hits:
-        for sentence in re.split(r"(?<=[.!?])\s+", " ".join(hit.text.split())):
-            if len(sentence) >= 25:
-                sentences.append((sentence[:600], hit.rank))
+    sentences = [(passage, hit.rank) for hit in hits for passage in _passages(hit.text)]
     from ..runtime_settings import get_runtime_settings
 
     scores = rerank(question, [s for s, _ in sentences], get_runtime_settings().reranker_model)

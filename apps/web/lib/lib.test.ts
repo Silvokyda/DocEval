@@ -12,6 +12,11 @@ test("matches ligatures and letter case", () => {
   assert.deepEqual(matchingFragments(["Arti\uFB01cial Intelligence"], "artificial intelligence"), [0]);
 });
 
+test("finds table rows, whose headings were added during extraction", () => {
+  const page = ["Account", "Closing", "Cash", "25.00", "Bank", "1,300.50", "End"];
+  assert.deepEqual(matchingFragments(page, "Table row: Account: Bank; Closing: 1,300.50\nEnd"), [4, 5, 6]);
+});
+
 test("returns nothing when the passage is absent or empty", () => {
   assert.deepEqual(matchingFragments(["something else"], "median rent"), []);
   assert.deepEqual(matchingFragments(["something else"], "  "), []);

@@ -4,6 +4,7 @@ from conftest import make_pdf
 from sqlalchemy import func, select
 
 from doceval.db import session_scope
+from doceval.documents.extract import TABLE_ROW, extract, table_lines
 from doceval.documents.service import (
     DocumentError,
     DuplicateDocument,
@@ -162,3 +163,94 @@ def test_index_configurations_live_side_by_side(add_document):
     with session_scope() as session:
         sizes = dict(session.execute(select(Chunk.index_id, func.count()).group_by(Chunk.index_id)).all())
     assert len(sizes) == 2 and sizes[small] == max(sizes.values())
+
+
+def table_page(doc: pymupdf.Document, rows: list[list[str]], beside: str = "") -> None:
+    """A page with a sentence, a ruled table and another sentence."""
+    page = doc.new_page()
+    page.insert_text((50, 60), "Figures for the year.")
+    width, height, top = 90, 30, 100
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            cell = pymupdf.Rect(
+                50 + c * width, top + r * height, 50 + (c + 1) * width, top + (r + 1) * height
+            )
+            page.draw_rect(cell, width=0.7)
+            page.insert_textbox(cell + (3, 3, -3, 0), text, fontsize=9)
+    page.insert_text((50, top + len(rows) * height + 30), "End of the figures.")
+    if beside:
+        page.insert_text((60 + len(rows[0]) * width, top + 40), beside, fontsize=9)
+
+
+BALANCES = [
+    ["Account", "Opening", "Closing"],
+    ["Cash", "10.00", "25.00"],
+    ["Bank", "-4.00", "1,300.50"],
+    ["Stock", "7.00", "8.00"],
+]
+
+
+def extracted_text(tmp_path, rows: list[list[str]], beside: str = "", table_seconds: float = 60) -> str:
+    doc = pymupdf.open()
+    table_page(doc, rows, beside)
+    path = tmp_path / "table.pdf"
+    path.write_bytes(doc.tobytes())
+    return extract(path, 10, table_seconds)["pages"][0]["text"]
+
+
+def test_table_rows_carry_their_column_headings(tmp_path):
+    text = extracted_text(tmp_path, BALANCES)
+    assert "Table row: Account: Bank; Opening: -4.00; Closing: 1,300.50\n" in text
+    assert text.count(TABLE_ROW) == 3
+    before, after = text.index("Figures for the year."), text.index("End of the figures.")
+    assert before < text.index(TABLE_ROW) < text.rindex(TABLE_ROW) < after
+
+
+def test_unsafe_or_wordy_tables_keep_their_plain_text(tmp_path):
+    # Text beside the table would be lost by the rewrite.
+    beside = extracted_text(tmp_path, BALANCES, beside="A note beside it.")
+    assert TABLE_ROW not in beside and "A note beside it." in beside
+    assert TABLE_ROW not in extracted_text(tmp_path, BALANCES, table_seconds=-1)
+    words = [["Topic", "Owner"], ["Safety 1 2 3 4", "Board"], ["Privacy", "Staff"]]
+    assert TABLE_ROW not in extracted_text(tmp_path, words)
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [["", "2022"], ["Cash", "1"], ["Bank", "2"]],  # A column without a heading.
+        [["Item", "Percent"], ["Rent\nFood", "19\n15"], ["Travel", "4"], ["Fuel", "5"], ["Tax", "6"]],
+        [["Item", "Percent"], ["Rent", "19"], ["Family income", ""], ["Low", "4"], ["High", "5"]],
+        [["Item", "Percent"], ["Rent", "19"], ["Total", None], ["Low", "4"]],  # Merged cells.
+        [["Item", "Percent"], ["Rent", "19"]],
+    ],
+)
+def test_ambiguous_tables_are_rejected(rows):
+    assert table_lines(rows) is None
+
+
+def test_wrapped_codes_and_merged_headings_are_joined():
+    rows = [
+        ["Reference", "Kind", None, "Amount"],
+        ["d1c29f53-\nd008-4353", "CASH", "IN", "5.00"],
+        ["a05673cf-06c3\n-4ada", "BANK", "OUT", "6.00"],
+        ["9f", "", "", ""],  # The last line of the code above, detected as its own row.
+        ["b1", "BANK", "OUT", "7.00"],
+    ]
+    assert table_lines(rows) == [
+        "Table row: Reference: d1c29f53-d008-4353; Kind: CASH IN; Amount: 5.00",
+        "Table row: Reference: a05673cf-06c3-4ada9f; Kind: BANK OUT; Amount: 6.00",
+        "Table row: Reference: b1; Kind: BANK OUT; Amount: 7.00",
+    ]
+
+
+def test_chunks_do_not_cut_table_rows():
+    rows = [f"{TABLE_ROW}Account: Number {i}; Closing: {i}.00" for i in range(60)]
+    text = "Balances at year end.\n\n" + "\n".join(rows) + "\n\nEnd of the report."
+    chunks = [text[start:end] for start, end in chunk_page(text, 300, 60)]
+    assert all(len(chunk) <= 300 for chunk in chunks)
+    found = [line for chunk in chunks for line in chunk.splitlines() if "Account" in line]
+    assert found == rows  # Every row whole, once and in order.
+    # A row longer than a chunk is still covered.
+    long_row = TABLE_ROW + "; ".join(f"Column {i}: {i}" for i in range(60))
+    assert "Column 59: 59" in [long_row[s:e] for s, e in chunk_page(long_row, 300, 60)][-1]

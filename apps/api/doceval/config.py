@@ -37,7 +37,9 @@ class Settings(BaseSettings):
 
     max_upload_mb: int = Field(default=25, ge=1, le=200)
     max_pdf_pages: int = Field(default=500, ge=1)
-    extraction_timeout_seconds: int = 120
+    extraction_timeout_seconds: int = 300
+    # Part of the time above that may go to finding tables, at roughly 1.5 seconds a page.
+    table_detection_seconds: int = 200
 
     rate_limit_per_minute: int = 120
     expensive_rate_limit_per_minute: int = 20

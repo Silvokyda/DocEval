@@ -7,7 +7,7 @@ from pydantic import SecretStr
 
 from doceval.config import get_settings
 from doceval.db import session_scope
-from doceval.generation.service import ABSTENTION, PROMPTS, answer_question, normalize
+from doceval.generation.service import ABSTENTION, PROMPTS, _passages, answer_question, normalize
 from doceval.models import UsageEvent
 from doceval.providers import llm
 from doceval.providers.llm import TEST_MODELS, complete
@@ -135,6 +135,16 @@ def test_extractive_baseline(add_document, config):
     assert "1889" in found.answer and found.citations[0].quote_verified
     missing = answer_question("zebra migration kilometres", hits, "local:extractive", "v2-strict")
     assert missing.abstention_reason == "model_abstained"
+
+
+def test_extractive_passages_keep_table_rows_whole():
+    text = "They were checked twice.\nTable row: Account: Dr. Bank; Closing: 12.00\nTable row: "
+    text += "Account: Cash; Closing: 9.00\nEverything else is unaudited so far."
+    assert _passages(text) == [
+        "Table row: Account: Dr. Bank; Closing: 12.00",
+        "Table row: Account: Cash; Closing: 9.00",
+        "Everything else is unaudited so far.",
+    ]
 
 
 def test_normalize_ignores_case_spacing_and_punctuation():
